@@ -15,32 +15,15 @@
         tools:layout_editor_absoluteX="1dp"
         tools:layout_editor_absoluteY="1dp">
 
-        <TextView
-            android:id="@+id/textView"
-            android:layout_width="255dp"
-            android:layout_height="wrap_content"
-            android:text="Correo"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvCorreo"
-            android:layout_width="255dp"
-            android:layout_height="wrap_content" />
-
-        <Space
+        <ScrollView
+            android:id="@+id/scrollMunicipios"
             android:layout_width="match_parent"
-            android:layout_height="51dp" />
-
-        <TextView
-            android:id="@+id/textView5"
-            android:layout_width="255dp"
-            android:layout_height="wrap_content"
-            android:text="IP"
-            android:textStyle="bold"/>
-
-        <TextView
-            android:id="@+id/tvIP"
-            android:layout_width="255dp"
-            android:layout_height="wrap_content" />
+            android:layout_height="match_parent">
+            <TextView
+                android:id="@+id/tvMunicipios"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </ScrollView>
     </LinearLayout>
+
 </androidx.constraintlayout.widget.ConstraintLayout>
