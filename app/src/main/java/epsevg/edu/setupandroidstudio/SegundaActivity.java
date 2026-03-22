@@ -2,9 +2,13 @@ package epsevg.edu.setupandroidstudio;
 
 import android.os.AsyncTask;
 import android.os.Bundle;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -13,6 +17,8 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 
 // Volley:
 import com.android.volley.Request;
@@ -22,35 +28,99 @@ import com.android.volley.toolbox.Volley;
 
 public class SegundaActivity extends AppCompatActivity {
 
-    TextView tvMunicipios;
+    EditText etURL;
+    Button btnAsyncTask, btnVolley;
+    RecyclerView recyclerMunicipios;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_segunda);
 
-        tvMunicipios = findViewById(R.id.tvMunicipios);
+        etURL = findViewById(R.id.etURL);
+        btnAsyncTask = findViewById(R.id.btnAsyncTask);
+        btnVolley = findViewById(R.id.btnVolley);
+        recyclerMunicipios = findViewById(R.id.recyclerMunicipios);
 
-        String url = "https://do.diba.cat/api/dataset/municipis/format/json";
+        recyclerMunicipios.setLayoutManager(new LinearLayoutManager(this));
 
-        // new DescargarMunicipiosTask().execute(url);
-        obtenerMunicipiosVolley();
+        btnAsyncTask.setOnClickListener(v -> {
+            String url = etURL.getText().toString().trim();
+            setBotonesHabilitados(false);
+            new DescargarMunicipiosTask().execute(url);
+        });
+
+        btnVolley.setOnClickListener(v -> {
+            String url = etURL.getText().toString().trim();
+            setBotonesHabilitados(false);
+            obtenerMunicipiosVolley(url);
+        });
     }
 
-    private class DescargarMunicipiosTask extends AsyncTask<String, Void, String> {
+    /** Habilita o deshabilita ambos botones a la vez. */
+    private void setBotonesHabilitados(boolean habilitados) {
+        btnAsyncTask.setEnabled(habilitados);
+        btnVolley.setEnabled(habilitados);
+    }
+
+    /** Carga la lista en el RecyclerView y vuelve a activar los botones. */
+    private void mostrarMunicipios(List<String[]> municipios) {
+        recyclerMunicipios.setAdapter(new MunicipioAdapter(municipios));
+        setBotonesHabilitados(true);
+    }
+
+    // -------------------------------------------------------------------------
+    // AsyncTask
+    // -------------------------------------------------------------------------
+    private class DescargarMunicipiosTask extends AsyncTask<String, Void, List<String[]>> {
 
         @Override
-        protected String doInBackground(String... urls) {
-            return obtenerJSON(urls[0]);
+        protected List<String[]> doInBackground(String... urls) {
+            String json = obtenerJSON(urls[0]);
+            return parsearMunicipios(json);
         }
 
         @Override
-        protected void onPostExecute(String json) {
-            String resultado = parsearMunicipios(json);
-            tvMunicipios.setText(resultado);
+        protected void onPostExecute(List<String[]> municipios) {
+            mostrarMunicipios(municipios);
         }
     }
 
+    // -------------------------------------------------------------------------
+    // Volley
+    // -------------------------------------------------------------------------
+    private void obtenerMunicipiosVolley(String url){
+
+        RequestQueue queue = Volley.newRequestQueue(this);
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.GET,
+                url,
+                null,
+
+                response -> {
+
+                    try{
+                        List<String[]> lista = parsearMunicipios(response);
+                        mostrarMunicipios(lista);
+                    }catch(Exception e){
+                        e.printStackTrace();
+                        setBotonesHabilitados(true);
+                    }
+                },
+
+                error -> {
+                    error.printStackTrace();
+                    setBotonesHabilitados(true);
+                }
+        );
+
+        queue.add(request);
+    }
+
+    // -------------------------------------------------------------------------
+    // Parser compartido
+    // -------------------------------------------------------------------------
     private String obtenerJSON(String urlString){
 
         StringBuilder resultado = new StringBuilder();
@@ -73,21 +143,30 @@ public class SegundaActivity extends AppCompatActivity {
             }
 
             reader.close();
+            conn.disconnect();
 
         }catch(Exception e){
             e.printStackTrace();
         }
-
         return resultado.toString();
     }
 
-    private String parsearMunicipios(String json){
+    /** Parsea un JSON en formato String (usado por AsyncTask). */
+    private List<String[]> parsearMunicipios(String json) {
+        try {
+            return parsearMunicipios(new JSONObject(json));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
 
-        StringBuilder resultado = new StringBuilder();
+    /** Parsea un JSONObject (usado por Volley). */
+    private List<String[]> parsearMunicipios(JSONObject objeto){
+
+        List<String[]> lista = new ArrayList<>();
 
         try{
-
-            JSONObject objeto = new JSONObject(json);
             JSONArray elementos = objeto.getJSONArray("elements");
 
             for(int i = 0; i < elementos.length(); i++){
@@ -99,64 +178,13 @@ public class SegundaActivity extends AppCompatActivity {
                 JSONObject ajuntament = municipio.getJSONObject("grup_ajuntament");
                 String cp = ajuntament.getString("codi_postal");
 
-                resultado.append(nombre)
-                        .append(" - ")
-                        .append(cp)
-                        .append("\n");
+                lista.add(new String[]{nombre, cp});
             }
 
         }catch(Exception e){
             e.printStackTrace();
         }
 
-        return resultado.toString();
+        return lista;
     }
-
-    private void obtenerMunicipiosVolley(){
-
-        String url = "https://do.diba.cat/api/dataset/municipis/format/json";
-
-        RequestQueue queue = Volley.newRequestQueue(this);
-
-        JsonObjectRequest request = new JsonObjectRequest(
-                Request.Method.GET,
-                url,
-                null,
-
-                response -> {
-
-                    try{
-
-                        JSONArray elementos = response.getJSONArray("elements");
-
-                        StringBuilder resultado = new StringBuilder(10000);
-                        for(int i = 0; i < elementos.length(); i++){
-
-                            JSONObject municipio = elementos.getJSONObject(i);
-
-                            String nombre = municipio.getString("municipi_nom");
-
-                            JSONObject ajuntament = municipio.getJSONObject("grup_ajuntament");
-                            String cp = ajuntament.getString("codi_postal");
-
-                            resultado.append(nombre)
-                                    .append(" - ")
-                                    .append(cp)
-                                    .append("\n");
-                        }
-
-                        tvMunicipios.setText(resultado.toString());
-
-                    }catch(Exception e){
-                        e.printStackTrace();
-                    }
-
-                },
-
-                error -> tvMunicipios.setText("Error al obtener datos")
-        );
-
-        queue.add(request);
-    }
-
 }
