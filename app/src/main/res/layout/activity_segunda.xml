@@ -7,7 +7,159 @@
     android:background="#F0F4F8"
     android:padding="16dp">
 
-    <!-- Tarjeta superior: URL + botones -->
+    <!-- ================================================================ -->
+    <!-- Tarjeta 1: Información de la conexión WiFi                       -->
+    <!-- ================================================================ -->
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="4dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- Cabecera: estado de la conexión WiFi -->
+            <TextView
+                android:id="@+id/tvEstadoWifi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="Comprobando conexión…"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:textColor="#212121"/>
+
+            <!-- Fila: SSID -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="4dp">
+
+                <TextView
+                    android:layout_width="90dp"
+                    android:layout_height="wrap_content"
+                    android:text="SSID"
+                    android:textColor="#757575"
+                    android:textSize="13sp"/>
+
+                <TextView
+                    android:id="@+id/tvSSID"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#212121"
+                    android:textSize="13sp"
+                    android:text="—"/>
+
+            </LinearLayout>
+
+            <!-- Fila: BSSID -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="4dp">
+
+                <TextView
+                    android:layout_width="90dp"
+                    android:layout_height="wrap_content"
+                    android:text="BSSID"
+                    android:textColor="#757575"
+                    android:textSize="13sp"/>
+
+                <TextView
+                    android:id="@+id/tvBSSID"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#212121"
+                    android:textSize="13sp"
+                    android:text="—"/>
+
+            </LinearLayout>
+
+            <!-- Fila: Intensidad -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="4dp">
+
+                <TextView
+                    android:layout_width="90dp"
+                    android:layout_height="wrap_content"
+                    android:text="Intensidad"
+                    android:textColor="#757575"
+                    android:textSize="13sp"/>
+
+                <TextView
+                    android:id="@+id/tvRSSI"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#212121"
+                    android:textSize="13sp"
+                    android:text="—"/>
+
+            </LinearLayout>
+
+            <!-- Fila: Velocidad -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="4dp">
+
+                <TextView
+                    android:layout_width="90dp"
+                    android:layout_height="wrap_content"
+                    android:text="Velocidad"
+                    android:textColor="#757575"
+                    android:textSize="13sp"/>
+
+                <TextView
+                    android:id="@+id/tvVelocidad"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#212121"
+                    android:textSize="13sp"
+                    android:text="—"/>
+
+            </LinearLayout>
+
+            <!-- Fila: Frecuencia -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="90dp"
+                    android:layout_height="wrap_content"
+                    android:text="Frecuencia"
+                    android:textColor="#757575"
+                    android:textSize="13sp"/>
+
+                <TextView
+                    android:id="@+id/tvFrecuencia"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#212121"
+                    android:textSize="13sp"
+                    android:text="—"/>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- ================================================================ -->
+    <!-- Tarjeta 2: URL + botones de descarga                             -->
+    <!-- ================================================================ -->
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -53,6 +205,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
+                    android:enabled="false"
                     android:text="AsyncTask"/>
 
                 <Button
@@ -61,6 +214,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="6dp"
+                    android:enabled="false"
                     android:text="Volley"/>
 
             </LinearLayout>
@@ -69,7 +223,9 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Lista de municipios -->
+    <!-- ================================================================ -->
+    <!-- Lista de municipios                                               -->
+    <!-- ================================================================ -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerMunicipios"
         android:layout_width="match_parent"

@@ -2,7 +2,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Permiso básico de Internet (ya existía) -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Necesario para ConnectivityManager: saber si hay red activa -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+
+    <!-- Necesario para WifiManager: leer SSID, BSSID, RSSI, etc. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+
+    <!--
+        A partir de Android 8.0 (API 26) el SSID real solo se obtiene
+        si la app tiene permiso de localización. Sin él, getSSID()
+        devuelve "<unknown ssid>".
+    -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
 
     <application
         android:allowBackup="true"
@@ -15,7 +29,18 @@
         android:theme="@style/Theme.SetupAndroidStudio">
         <activity
             android:name=".SegundaActivity"
-            android:exported="false" />
+            android:exported="false">
+
+            <!--
+                Permite que el sistema muestre esta actividad cuando el usuario
+                va a Ajustes → Uso de datos → [nombre app] → Administrar.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.MANAGE_NETWORK_USAGE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".MainActivity"
             android:exported="true">

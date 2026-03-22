@@ -1,12 +1,24 @@
 package epsevg.edu.setupandroidstudio;
 
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.location.LocationManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.wifi.WifiInfo;
+import android.net.wifi.WifiManager;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -28,9 +40,12 @@ import com.android.volley.toolbox.Volley;
 
 public class SegundaActivity extends AppCompatActivity {
 
+    private static final int PERMISO_LOCALIZACION = 100;
     EditText etURL;
     Button btnAsyncTask, btnVolley;
     RecyclerView recyclerMunicipios;
+
+    TextView tvEstadoWifi, tvSSID, tvBSSID, tvRSSI, tvVelocidad, tvFrecuencia;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,7 +57,26 @@ public class SegundaActivity extends AppCompatActivity {
         btnVolley = findViewById(R.id.btnVolley);
         recyclerMunicipios = findViewById(R.id.recyclerMunicipios);
 
+        tvEstadoWifi = findViewById(R.id.tvEstadoWifi);
+        tvSSID       = findViewById(R.id.tvSSID);
+        tvBSSID      = findViewById(R.id.tvBSSID);
+        tvRSSI       = findViewById(R.id.tvRSSI);
+        tvVelocidad  = findViewById(R.id.tvVelocidad);
+        tvFrecuencia = findViewById(R.id.tvFrecuencia);
+
         recyclerMunicipios.setLayoutManager(new LinearLayoutManager(this));
+
+        setBotonesHabilitados(false);
+
+        // Pedir permiso de localización (necesario para leer el SSID en API 26+)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
+                    PERMISO_LOCALIZACION);
+        } else {
+            comprobarYMostrarWifi();
+        }
 
         btnAsyncTask.setOnClickListener(v -> {
             String url = etURL.getText().toString().trim();
@@ -55,6 +89,108 @@ public class SegundaActivity extends AppCompatActivity {
             setBotonesHabilitados(false);
             obtenerMunicipiosVolley(url);
         });
+    }
+
+    // -------------------------------------------------------------------------
+    // Permiso de localización
+    // -------------------------------------------------------------------------
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode,
+                                           String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == PERMISO_LOCALIZACION) {
+            comprobarYMostrarWifi();
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // WiFi: comprobación y visualización
+    // -------------------------------------------------------------------------
+
+    /**
+     * Verifica si la red activa es WiFi usando ConnectivityManager.
+     * Si lo es, rellena la tarjeta de información y habilita los botones.
+     * Si no, muestra un aviso y mantiene los botones bloqueados.
+     */
+    private void comprobarYMostrarWifi() {
+
+        ConnectivityManager cm =
+                (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+
+        boolean hayWifi = false;
+
+        // API 23+: usamos getNetworkCapabilities para evitar el método deprecado isConnected()
+        if (cm != null) {
+            Network redActiva = cm.getActiveNetwork();
+            if (redActiva != null) {
+                NetworkCapabilities caps = cm.getNetworkCapabilities(redActiva);
+                if (caps != null) {
+                    hayWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+                }
+            }
+        }
+
+        if (hayWifi) {
+            mostrarInfoWifi();
+            setBotonesHabilitados(true);
+        } else {
+            tvEstadoWifi.setText("Sin conexión WiFi");
+            tvEstadoWifi.setTextColor(0xFFD32F2F); // rojo
+            Toast.makeText(this,
+                    "No hay WiFi. Conéctate a una red WiFi para continuar.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /**
+     * Lee los parámetros de la conexión WiFi activa con WifiManager
+     * y los muestra en la tarjeta de información.
+     */
+    @SuppressWarnings("deprecation") // getConnectionInfo() obsoleto en API 31
+    private void mostrarInfoWifi() {
+
+        // En Android 8.0+ el SSID requiere permiso de localizacion Y que el GPS este activo.
+        LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        if (lm != null && !lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            Toast.makeText(this,
+                    "Activa la ubicacion (GPS) del dispositivo para ver el SSID",
+                    Toast.LENGTH_LONG).show();
+        }
+
+        WifiManager wm = (WifiManager)
+                getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+
+        if (wm == null) return;
+
+        WifiInfo info = wm.getConnectionInfo();
+
+        // --- SSID ---
+        // En API 26+ devuelve "<unknown ssid>" sin permiso ACCESS_FINE_LOCATION
+        String ssid = info.getSSID();
+        if (ssid != null) ssid = ssid.replace("\"", ""); // quita las comillas que añade Android
+        tvSSID.setText(ssid);
+
+        // --- BSSID (dirección MAC del punto de acceso) ---
+        tvBSSID.setText(info.getBSSID());
+
+        // --- RSSI (potencia de la señal en dBm) ---
+        int rssi  = info.getRssi();
+        int nivel = WifiManager.calculateSignalLevel(rssi, 5); // escala 0-4
+        String[] barras = {"▂___", "▂▄__", "▂▄▆_", "▂▄▆█"};
+        String iconoBarra = (nivel >= 1 && nivel <= 4) ? barras[nivel - 1] : "sin señal";
+        tvRSSI.setText(rssi + " dBm  " + iconoBarra);
+
+        // --- Velocidad de enlace ---
+        tvVelocidad.setText(info.getLinkSpeed() + " " + WifiInfo.LINK_SPEED_UNITS);
+
+        // --- Frecuencia (2.4 GHz o 5 GHz) ---
+        tvFrecuencia.setText(info.getFrequency() + " " + WifiInfo.FREQUENCY_UNITS);
+
+        // Actualizar cabecera con el nombre de la red
+        tvEstadoWifi.setText("WiFi conectado: " + ssid);
+        tvEstadoWifi.setTextColor(0xFF388E3C); // verde
     }
 
     /** Habilita o deshabilita ambos botones a la vez. */

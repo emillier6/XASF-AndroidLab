@@ -12,21 +12,18 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center"
-        tools:layout_editor_absoluteX="1dp"
-        tools:layout_editor_absoluteY="1dp">
+        android:padding="24dp">
 
         <TextView
             android:id="@+id/textView3"
-            android:layout_width="368dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
             android:text="Correo" />
 
         <EditText
             android:id="@+id/etCorreo"
-            android:layout_width="394dp"
-            android:layout_height="59dp"
-            android:ems="10"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:hint="ejemplo@epsevg.edu"
             android:inputType="textEmailAddress" />
 
@@ -36,15 +33,14 @@
 
         <TextView
             android:id="@+id/textView4"
-            android:layout_width="368dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Dirección IP" />
 
         <EditText
             android:id="@+id/etIP"
-            android:layout_width="394dp"
-            android:layout_height="59dp"
-            android:ems="10"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:hint="255.255.255.255"
             android:inputType="text" />
 
@@ -52,6 +48,8 @@
             android:id="@+id/btnAcabar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
             android:text="Confirmar" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>
