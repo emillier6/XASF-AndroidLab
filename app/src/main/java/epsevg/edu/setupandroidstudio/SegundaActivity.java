@@ -1,7 +1,10 @@
 package epsevg.edu.setupandroidstudio;
 
 import android.Manifest;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
 import android.net.ConnectivityManager;
@@ -47,6 +50,15 @@ public class SegundaActivity extends AppCompatActivity {
 
     TextView tvEstadoWifi, tvSSID, tvBSSID, tvRSSI, tvVelocidad, tvFrecuencia;
 
+    // BroadcastReceiver que escucha cambios de conectividad
+    private final BroadcastReceiver receptorRed = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            // Cada vez que la red cambia, re-evaluamos el estado WiFi
+            comprobarYMostrarWifi();
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -79,16 +91,49 @@ public class SegundaActivity extends AppCompatActivity {
         }
 
         btnAsyncTask.setOnClickListener(v -> {
+            if (!hayConexionWifi()) {
+                Toast.makeText(this, "Se ha perdido la conexión WiFi", Toast.LENGTH_SHORT).show();
+                setBotonesHabilitados(false);
+                tvEstadoWifi.setText("Sin conexión WiFi");
+                tvEstadoWifi.setTextColor(0xFFD32F2F);
+                return;
+            }
             String url = etURL.getText().toString().trim();
             setBotonesHabilitados(false);
             new DescargarMunicipiosTask().execute(url);
         });
 
         btnVolley.setOnClickListener(v -> {
+            if (!hayConexionWifi()) {
+                Toast.makeText(this, "Se ha perdido la conexión WiFi", Toast.LENGTH_SHORT).show();
+                setBotonesHabilitados(false);
+                tvEstadoWifi.setText("Sin conexión WiFi");
+                tvEstadoWifi.setTextColor(0xFFD32F2F);
+                return;
+            }
             String url = etURL.getText().toString().trim();
             setBotonesHabilitados(false);
             obtenerMunicipiosVolley(url);
         });
+    }
+
+    // -------------------------------------------------------------------------
+    // Ciclo de vida: registro y baja del BroadcastReceiver
+    // -------------------------------------------------------------------------
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Registramos el receptor mientras la actividad está visible
+        IntentFilter filtro = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
+        registerReceiver(receptorRed, filtro);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Lo damos de baja para no recibir eventos innecesarios en segundo plano
+        unregisterReceiver(receptorRed);
     }
 
     // -------------------------------------------------------------------------
@@ -110,34 +155,38 @@ public class SegundaActivity extends AppCompatActivity {
     // -------------------------------------------------------------------------
 
     /**
+     * Devuelve true si la red activa en este momento es WiFi.
+     * Se llama tanto al arrancar como justo antes de cada descarga.
+     */
+    private boolean hayConexionWifi() {
+        ConnectivityManager cm =
+                (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return false;
+        Network redActiva = cm.getActiveNetwork();
+        if (redActiva == null) return false;
+        NetworkCapabilities caps = cm.getNetworkCapabilities(redActiva);
+        return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+    }
+
+    /**
      * Verifica si la red activa es WiFi usando ConnectivityManager.
      * Si lo es, rellena la tarjeta de información y habilita los botones.
      * Si no, muestra un aviso y mantiene los botones bloqueados.
      */
     private void comprobarYMostrarWifi() {
 
-        ConnectivityManager cm =
-                (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-
-        boolean hayWifi = false;
-
-        // API 23+: usamos getNetworkCapabilities para evitar el método deprecado isConnected()
-        if (cm != null) {
-            Network redActiva = cm.getActiveNetwork();
-            if (redActiva != null) {
-                NetworkCapabilities caps = cm.getNetworkCapabilities(redActiva);
-                if (caps != null) {
-                    hayWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
-                }
-            }
-        }
-
-        if (hayWifi) {
+        if (hayConexionWifi()) {
             mostrarInfoWifi();
             setBotonesHabilitados(true);
         } else {
             tvEstadoWifi.setText("Sin conexión WiFi");
             tvEstadoWifi.setTextColor(0xFFD32F2F); // rojo
+            tvSSID.setText("—");
+            tvBSSID.setText("—");
+            tvRSSI.setText("—");
+            tvVelocidad.setText("—");
+            tvFrecuencia.setText("—");
+            setBotonesHabilitados(false);
             Toast.makeText(this,
                     "No hay WiFi. Conéctate a una red WiFi para continuar.",
                     Toast.LENGTH_LONG).show();
@@ -254,9 +303,6 @@ public class SegundaActivity extends AppCompatActivity {
         queue.add(request);
     }
 
-    // -------------------------------------------------------------------------
-    // Parser compartido
-    // -------------------------------------------------------------------------
     private String obtenerJSON(String urlString){
 
         StringBuilder resultado = new StringBuilder();
@@ -286,6 +332,10 @@ public class SegundaActivity extends AppCompatActivity {
         }
         return resultado.toString();
     }
+
+    // -------------------------------------------------------------------------
+    // Parser compartido
+    // -------------------------------------------------------------------------
 
     /** Parsea un JSON en formato String (usado por AsyncTask). */
     private List<String[]> parsearMunicipios(String json) {
