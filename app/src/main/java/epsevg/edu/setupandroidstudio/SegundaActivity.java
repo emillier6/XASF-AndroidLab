@@ -12,7 +12,6 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
-import android.os.AsyncTask;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -22,33 +21,21 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.util.ArrayList;
-import java.util.List;
-
-// Volley:
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.toolbox.JsonObjectRequest;
-import com.android.volley.toolbox.Volley;
+import java.io.PrintWriter;
+import java.net.Socket;
 
 public class SegundaActivity extends AppCompatActivity {
 
     private static final int PERMISO_LOCALIZACION = 100;
-    EditText etURL;
-    Button btnAsyncTask, btnVolley;
-    RecyclerView recyclerMunicipios;
+    EditText etIP, etPuerto;
+    Button btnProbarConexion, btnGetTemp, btnActOn, btnActOff;
 
     TextView tvEstadoWifi, tvSSID, tvBSSID, tvRSSI, tvVelocidad, tvFrecuencia;
+    TextView tvTemperatura, tvEstadoActuador, tvRespuestaServidor;
 
     // BroadcastReceiver que escucha cambios de conectividad
     private final BroadcastReceiver receptorRed = new BroadcastReceiver() {
@@ -64,10 +51,13 @@ public class SegundaActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_segunda);
 
-        etURL = findViewById(R.id.etURL);
-        btnAsyncTask = findViewById(R.id.btnAsyncTask);
-        btnVolley = findViewById(R.id.btnVolley);
-        recyclerMunicipios = findViewById(R.id.recyclerMunicipios);
+        etIP = findViewById(R.id.etIP);
+        etPuerto = findViewById(R.id.etPuerto);
+
+        btnProbarConexion = findViewById(R.id.btnProbarConexion);
+        btnGetTemp = findViewById(R.id.btnGetTemp);
+        btnActOn = findViewById(R.id.btnActOn);
+        btnActOff = findViewById(R.id.btnActOff);
 
         tvEstadoWifi = findViewById(R.id.tvEstadoWifi);
         tvSSID       = findViewById(R.id.tvSSID);
@@ -76,7 +66,9 @@ public class SegundaActivity extends AppCompatActivity {
         tvVelocidad  = findViewById(R.id.tvVelocidad);
         tvFrecuencia = findViewById(R.id.tvFrecuencia);
 
-        recyclerMunicipios.setLayoutManager(new LinearLayoutManager(this));
+        tvTemperatura = findViewById(R.id.tvTemperatura);
+        tvEstadoActuador = findViewById(R.id.tvEstadoActuador);
+        tvRespuestaServidor = findViewById(R.id.tvRespuestaServidor);
 
         setBotonesHabilitados(false);
 
@@ -90,30 +82,36 @@ public class SegundaActivity extends AppCompatActivity {
             comprobarYMostrarWifi();
         }
 
-        btnAsyncTask.setOnClickListener(v -> {
+        btnProbarConexion.setOnClickListener(v -> {
             if (!hayConexionWifi()) {
-                Toast.makeText(this, "Se ha perdido la conexión WiFi", Toast.LENGTH_SHORT).show();
-                setBotonesHabilitados(false);
-                tvEstadoWifi.setText("Sin conexión WiFi");
-                tvEstadoWifi.setTextColor(0xFFD32F2F);
+                mostrarSinWifi();
                 return;
             }
-            String url = etURL.getText().toString().trim();
-            setBotonesHabilitados(false);
-            new DescargarMunicipiosTask().execute(url);
+            enviarComandoAlServidor("PING");
         });
 
-        btnVolley.setOnClickListener(v -> {
+        btnGetTemp.setOnClickListener(v -> {
             if (!hayConexionWifi()) {
-                Toast.makeText(this, "Se ha perdido la conexión WiFi", Toast.LENGTH_SHORT).show();
-                setBotonesHabilitados(false);
-                tvEstadoWifi.setText("Sin conexión WiFi");
-                tvEstadoWifi.setTextColor(0xFFD32F2F);
+                mostrarSinWifi();
                 return;
             }
-            String url = etURL.getText().toString().trim();
-            setBotonesHabilitados(false);
-            obtenerMunicipiosVolley(url);
+            enviarComandoAlServidor("GET TEMP");
+        });
+
+        btnActOn.setOnClickListener(v -> {
+            if (!hayConexionWifi()) {
+                mostrarSinWifi();
+                return;
+            }
+            enviarComandoAlServidor("SET ACT 1");
+        });
+
+        btnActOff.setOnClickListener(v -> {
+            if (!hayConexionWifi()) {
+                mostrarSinWifi();
+                return;
+            }
+            enviarComandoAlServidor("SET ACT 0");
         });
     }
 
@@ -179,18 +177,27 @@ public class SegundaActivity extends AppCompatActivity {
             mostrarInfoWifi();
             setBotonesHabilitados(true);
         } else {
-            tvEstadoWifi.setText("Sin conexión WiFi");
-            tvEstadoWifi.setTextColor(0xFFD32F2F); // rojo
-            tvSSID.setText("—");
-            tvBSSID.setText("—");
-            tvRSSI.setText("—");
-            tvVelocidad.setText("—");
-            tvFrecuencia.setText("—");
-            setBotonesHabilitados(false);
-            Toast.makeText(this,
-                    "No hay WiFi. Conéctate a una red WiFi para continuar.",
-                    Toast.LENGTH_LONG).show();
+            mostrarSinWifi();
         }
+    }
+
+    private void mostrarSinWifi() {
+        tvEstadoWifi.setText("Sin conexión WiFi");
+        tvEstadoWifi.setTextColor(0xFFD32F2F);
+
+        tvSSID.setText("—");
+        tvBSSID.setText("—");
+        tvRSSI.setText("—");
+        tvVelocidad.setText("—");
+        tvFrecuencia.setText("—");
+
+        setBotonesHabilitados(false);
+
+        Toast.makeText(
+                this,
+                "No hay WiFi. Conéctate a una red WiFi para continuar.",
+                Toast.LENGTH_LONG
+        ).show();
     }
 
     /**
@@ -244,133 +251,74 @@ public class SegundaActivity extends AppCompatActivity {
 
     /** Habilita o deshabilita ambos botones a la vez. */
     private void setBotonesHabilitados(boolean habilitados) {
-        btnAsyncTask.setEnabled(habilitados);
-        btnVolley.setEnabled(habilitados);
+        btnProbarConexion.setEnabled(habilitados);
+        btnGetTemp.setEnabled(habilitados);
+        btnActOn.setEnabled(habilitados);
+        btnActOff.setEnabled(habilitados);
     }
 
-    /** Carga la lista en el RecyclerView y vuelve a activar los botones. */
-    private void mostrarMunicipios(List<String[]> municipios) {
-        recyclerMunicipios.setAdapter(new MunicipioAdapter(municipios));
-        setBotonesHabilitados(true);
-    }
+    private void enviarComandoAlServidor(String comando) {
+        String ip = etIP.getText().toString().trim();
+        String puertoTexto = etPuerto.getText().toString().trim();
 
-    // -------------------------------------------------------------------------
-    // AsyncTask
-    // -------------------------------------------------------------------------
-    private class DescargarMunicipiosTask extends AsyncTask<String, Void, List<String[]>> {
-
-        @Override
-        protected List<String[]> doInBackground(String... urls) {
-            String json = obtenerJSON(urls[0]);
-            return parsearMunicipios(json);
+        if (ip.isEmpty() || puertoTexto.isEmpty()) {
+            Toast.makeText(this, "Introduce IP y puerto", Toast.LENGTH_SHORT).show();
+            return;
         }
 
-        @Override
-        protected void onPostExecute(List<String[]> municipios) {
-            mostrarMunicipios(municipios);
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // Volley
-    // -------------------------------------------------------------------------
-    private void obtenerMunicipiosVolley(String url){
-
-        RequestQueue queue = Volley.newRequestQueue(this);
-
-        JsonObjectRequest request = new JsonObjectRequest(
-                Request.Method.GET,
-                url,
-                null,
-
-                response -> {
-
-                    try{
-                        List<String[]> lista = parsearMunicipios(response);
-                        mostrarMunicipios(lista);
-                    }catch(Exception e){
-                        e.printStackTrace();
-                        setBotonesHabilitados(true);
-                    }
-                },
-
-                error -> {
-                    error.printStackTrace();
-                    setBotonesHabilitados(true);
-                }
-        );
-
-        queue.add(request);
-    }
-
-    private String obtenerJSON(String urlString){
-
-        StringBuilder resultado = new StringBuilder();
-
-        try{
-
-            URL url = new URL(urlString);
-
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(conn.getInputStream())
-            );
-
-            String linea;
-
-            while((linea = reader.readLine()) != null){
-                resultado.append(linea);
-            }
-
-            reader.close();
-            conn.disconnect();
-
-        }catch(Exception e){
-            e.printStackTrace();
-        }
-        return resultado.toString();
-    }
-
-    // -------------------------------------------------------------------------
-    // Parser compartido
-    // -------------------------------------------------------------------------
-
-    /** Parsea un JSON en formato String (usado por AsyncTask). */
-    private List<String[]> parsearMunicipios(String json) {
+        int puerto;
         try {
-            return parsearMunicipios(new JSONObject(json));
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
+            puerto = Integer.parseInt(puertoTexto);
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Puerto no válido", Toast.LENGTH_SHORT).show();
+            return;
         }
+
+        tvRespuestaServidor.setText("Enviando comando: " + comando);
+
+        new Thread(() -> {
+            try (
+                    Socket socket = new Socket(ip, puerto);
+                    PrintWriter salida = new PrintWriter(socket.getOutputStream(), true);
+                    BufferedReader entrada = new BufferedReader(
+                            new InputStreamReader(socket.getInputStream())
+                    )
+            ) {
+                salida.println(comando);
+                String respuesta = entrada.readLine();
+
+                runOnUiThread(() -> procesarRespuesta(comando, respuesta));
+
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    tvRespuestaServidor.setText("Error: " + e.getMessage());
+                    Toast.makeText(
+                            SegundaActivity.this,
+                            "No se pudo conectar con el servidor",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                });
+            }
+        }).start();
     }
 
-    /** Parsea un JSONObject (usado por Volley). */
-    private List<String[]> parsearMunicipios(JSONObject objeto){
-
-        List<String[]> lista = new ArrayList<>();
-
-        try{
-            JSONArray elementos = objeto.getJSONArray("elements");
-
-            for(int i = 0; i < elementos.length(); i++){
-
-                JSONObject municipio = elementos.getJSONObject(i);
-
-                String nombre = municipio.getString("municipi_nom");
-
-                JSONObject ajuntament = municipio.getJSONObject("grup_ajuntament");
-                String cp = ajuntament.getString("codi_postal");
-
-                lista.add(new String[]{nombre, cp});
-            }
-
-        }catch(Exception e){
-            e.printStackTrace();
+    private void procesarRespuesta(String comando, String respuesta) {
+        if (respuesta == null || respuesta.isEmpty()) {
+            tvRespuestaServidor.setText("Respuesta vacía del servidor");
+            return;
         }
 
-        return lista;
+        tvRespuestaServidor.setText("Respuesta: " + respuesta);
+
+        if (comando.equals("GET TEMP") && respuesta.startsWith("TEMP=")) {
+            String valor = respuesta.replace("TEMP=", "");
+            tvTemperatura.setText("Temperatura: " + valor + " ºC");
+        } else if (respuesta.startsWith("OK ACT=1")) {
+            tvEstadoActuador.setText("Actuador: ON");
+        } else if (respuesta.startsWith("OK ACT=0")) {
+            tvEstadoActuador.setText("Actuador: OFF");
+        } else if (respuesta.equals("PONG")) {
+            Toast.makeText(this, "Conexión correcta con el servidor", Toast.LENGTH_SHORT).show();
+        }
     }
 }
