@@ -2,21 +2,26 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Permiso básico de Internet (ya existía) -->
-    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- ================================================================ -->
+    <!-- Permisos Bluetooth clásicos                                      -->
+    <!-- ================================================================ -->
 
-    <!-- Necesario para ConnectivityManager: saber si hay red activa -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
 
-    <!-- Necesario para WifiManager: leer SSID, BSSID, RSSI, etc. -->
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <!-- ================================================================ -->
+    <!-- Permisos Android 12+ (API 31+)                                   -->
+    <!-- ================================================================ -->
 
-    <!--
-        A partir de Android 8.0 (API 26) el SSID real solo se obtiene
-        si la app tiene permiso de localización. Sin él, getSSID()
-        devuelve "<unknown ssid>".
-    -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+
+    <!-- ================================================================ -->
+    <!-- Localización necesaria para descubrir dispositivos Bluetooth      -->
+    <!-- ================================================================ -->
+
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <application
         android:allowBackup="true"
@@ -29,27 +34,20 @@
         android:theme="@style/Theme.SetupAndroidStudio">
         <activity
             android:name=".SegundaActivity"
-            android:exported="false">
-
-            <!--
-                Permite que el sistema muestre esta actividad cuando el usuario
-                va a Ajustes → Uso de datos → [nombre app] → Administrar.
-            -->
-            <intent-filter>
-                <action android:name="android.intent.action.MANAGE_NETWORK_USAGE"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-            </intent-filter>
-        </activity>
+            android:exported="false" />
 
         <activity
             android:name=".MainActivity"
             android:exported="true">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
         </activity>
+
     </application>
 
 </manifest>
