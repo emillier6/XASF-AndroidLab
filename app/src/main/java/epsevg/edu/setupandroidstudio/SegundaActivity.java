@@ -51,8 +51,7 @@ public class SegundaActivity extends AppCompatActivity {
 
     private BluetoothDevice dispositivoSeleccionado;
 
-    private static final UUID UUID_BT =
-            UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+    private static final UUID UUID_BT = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
 
     // -------------------------------------------------------------------------
     // Elementos de interfaz
@@ -86,37 +85,24 @@ public class SegundaActivity extends AppCompatActivity {
                     // -------------------------------------------------------------
 
                     if (BluetoothDevice.ACTION_FOUND.equals(action)) {
-
                         BluetoothDevice dispositivo =
                                 intent.getParcelableExtra(
                                         BluetoothDevice.EXTRA_DEVICE
                                 );
-
                         if (dispositivo != null) {
-
                             try {
-
                                 String nombre = dispositivo.getName();
-
                                 if (nombre == null)
                                     nombre = "Dispositivo sin nombre";
-
-                                String direccion =
-                                        dispositivo.getAddress();
-
-                                String info =
-                                        nombre + "\n" + direccion;
+                                String direccion = dispositivo.getAddress();
+                                String info = nombre + "\n" + direccion;
 
                                 // evitar duplicados
                                 if (!listaDispositivos.contains(info)) {
-
                                     listaDispositivos.add(info);
-
                                     adapterDispositivos.notifyDataSetChanged();
                                 }
-
                             } catch (SecurityException e) {
-
                                 Toast.makeText(
                                         context,
                                         "Permiso Bluetooth requerido",
@@ -134,7 +120,6 @@ public class SegundaActivity extends AppCompatActivity {
                             BluetoothAdapter.ACTION_DISCOVERY_FINISHED
                                     .equals(action)
                     ) {
-
                         Toast.makeText(
                                 context,
                                 "Búsqueda finalizada",
@@ -178,6 +163,7 @@ public class SegundaActivity extends AppCompatActivity {
         tvNombreDispositivo = findViewById(R.id.tvNombreDispositivo);
         tvMacBluetooth = findViewById(R.id.tvMacBluetooth);
         tvEstadoConexion = findViewById(R.id.tvEstadoConexion);
+        tvChat = findViewById(R.id.tvChat);
 
         btnActivarBluetooth = findViewById(R.id.btnActivarBluetooth);
         btnVisibleBluetooth = findViewById(R.id.btnVisibleBluetooth);
@@ -189,8 +175,6 @@ public class SegundaActivity extends AppCompatActivity {
         listDispositivos = findViewById(R.id.listDispositivos);
 
         etMensaje = findViewById(R.id.etMensaje);
-
-        tvChat = findViewById(R.id.tvChat);
 
         // ---------------------------------------------------------------------
         // Configurar ListView
@@ -335,13 +319,13 @@ public class SegundaActivity extends AppCompatActivity {
         });
 
         // ---------------------------------------------------------------------
-        // Botón esperar conexion
+        // Botón esperar conexion de cliente
         // ---------------------------------------------------------------------
 
         btnEsperarConexion.setOnClickListener(v -> iniciarServidorBluetooth());
 
         // ---------------------------------------------------------------------
-        // Botón conectar
+        // Botón conectar con servidor
         // ---------------------------------------------------------------------
 
         btnConectar.setOnClickListener(v -> conectarDispositivo());
@@ -399,7 +383,6 @@ public class SegundaActivity extends AppCompatActivity {
                 ).show();
                 return;
             }
-
             new Thread(() -> {
                 try {
                     outputStream.write((mensaje + "\n").getBytes());
@@ -546,13 +529,7 @@ public class SegundaActivity extends AppCompatActivity {
 
     private void agregarMensajeChat(String remitente, String mensaje) {
         String chatActual = tvChat.getText().toString();
-        String nuevoMensaje =
-                chatActual +
-                        "\n" +
-                        remitente +
-                        ": " +
-                        mensaje;
-
+        String nuevoMensaje = chatActual + "\n" + remitente + ": " + mensaje;
         tvChat.setText(nuevoMensaje);
     }
 
